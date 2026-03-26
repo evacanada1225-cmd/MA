@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>M&A Target Screening Dashboard</title>
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            /* Harris / Constellation Brand Colors */
+            --primary: #1B2A4A;
+            --primary-light: #2D4A7A;
+            --accent: #3B82F6;
+            --accent-light: #60A5FA;
+            --accent-dark: #2563EB;
+
+            /* Neutral Colors */
+            --gray-50: #F8FAFC;
+            --gray-100: #F1F5F9;
+            --gray-200: #E2E8F0;
+            --gray-300: #CBD5E1;
+            --gray-400: #94A3B8;
+            --gray-500: #64748B;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1E293B;
+
+            /* Status Colors */
+            --status-green: #10B981;
+            --status-yellow: #F59E0B;
+            --status-red: #EF4444;
+            --status-blue: #3B82F6;
+            --status-purple: #8B5CF6;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--gray-50);
+            color: var(--gray-700);
+            line-height: 1.6;
+            font-size: 15px;
+        }
+
+        /* Header */
+        .header {
+            background: var(--primary);
+            padding: 1.25rem 2rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .header-left h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: white;
+            letter-spacing: -0.3px;
+        }
+
+        .header-left p {
+            font-size: 0.85rem;
+            color: var(--gray-400);
+            margin-top: 0.15rem;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .header-btn {
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .header-btn.primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .header-btn.primary:hover {
+            background: var(--accent-dark);
+        }
+
+        .header-btn.secondary {
+            background: rgba(255,255,255,0.1);
+            color: var(--gray-300);
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .header-btn.secondary:hover {
+            background: rgba(255,255,255,0.2);
+            color: white;
+        }
+
+        /* Navigation */
+        .nav {
+            background: var(--primary-light);
+            padding: 0 2rem;
+        }
+
+        .nav-content {
+            display: flex;
+            gap: 0;
+        }
+
+        .nav-link {
+            padding: 0.75rem 1.25rem;
+            color: rgba(255,255,255,0.7);
+            text-decoration: none;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border-bottom: 3px solid transparent;
+            transition: all 0.2s;
+        }
+
+        .nav-link:hover {
+            color: white;
+            background: rgba(255,255,255,0.1);
+        }
+
+        .nav-link.active {
+            color: white;
+            border-bottom-color: var(--accent);
+            background: rgba(255,255,255,0.1);
+        }
+
+        /* Main content */
+        .main {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        /* Section styling */
+        .section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 0.75rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .section-title::before {
+            content: "";
+            width: 4px;
+            height: 1.4rem;
+            background: var(--accent);
+            border-radius: 2px;
+        }
+
+        .section-subtitle {
+            font-size: 0.9rem;
+            color: var(--gray-500);
+            margin-bottom: 1.25rem;
+            margin-top: -0.25rem;
+        }
+
+        /* KPI Grid */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .kpi-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.25rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid var(--gray-200);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--accent);
+        }
+
+        .kpi-card.highlight {
+            background: var(--primary);
+            color: white;
+        }
+
+        .kpi-card.highlight::before { background: var(--accent); }
+        .kpi-card.highlight .kpi-label { color: var(--gray-400); }
+
+        .kpi-card.status-green::before { background: var(--status-green); }
+        .kpi-card.status-yellow::before { background: var(--status-yellow); }
+        .kpi-card.status-red::before { background: var(--status-red); }
+        .kpi-card.status-blue::before { background: var(--status-blue); }
+
+        .kpi-label {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--gray-500);
+            margin-bottom: 0.5rem;
+        }
+
+        .kpi-value {
+            font-size: 2.2rem;
+            font-weight: 700;
+            line-height: 1.1;
+            margin-bottom: 0.25rem;
+        }
+
+        .kpi-sublabel {
+            font-size: 0.8rem;
+            color: var(--gray-400);
+            margin-top: 0.25rem;
+        }
+
+        .kpi-card.highlight .kpi-sublabel { color: var(--gray-400); }
+
+        /* Charts Grid */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid var(--gray-200);
+        }
+
+        .chart-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        /* Data Quality Panel */
+        .quality-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+        }
+
+        .quality-card {
+            background: white;
+            border-radius: 10px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid var(--gray-200);
+        }
+
+        .quality-card h4 {
+            font-size: 1rem;
+            font-weight: 700;
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+
+        .quality-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.7rem 0.85rem;
+            background: var(--gray-50);
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            border-left: 3px solid;
+        }
+
+        .quality-item.ok { border-left-color: var(--status-green); }
+        .quality-item.warn { border-left-color: var(--status-yellow); }
+        .quality-item.bad { border-left-color: var(--status-red); }
+
+        .quality-item-label {
+            font-size: 0.9rem;
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .quality-item-value {
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+
+        .quality-item-value.ok { color: var(--status-green); }
+        .quality-item-value.warn { color: var(--status-yellow); }
+        .quality-item-value.bad { color: var(--status-red); }
+
+        /* Target Table */
+        .table-controls {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .table-controls input,
+        .table-controls select {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--gray-300);
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-family: inherit;
+            background: white;
+            color: var(--gray-700);
+        }
+
+        .table-controls input {
+            min-width: 220px;
+        }
+
+        .table-controls select {
+            min-width: 140px;
+        }
+
+        .table-controls input:focus,
+        .table-controls select:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(59,130,246,0.15);
+        }
+
+        /* Target Cards */
+        .target-cards {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .target-card-item {
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            border: 1px solid var(--gray-200);
+            overflow: hidden;
+            transition: box-shadow 0.2s;
+        }
+
+        .target-card-item:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12);
+        }
+
+        .target-card-header {
+            display: grid;
+            grid-template-columns: auto 2fr 1fr 1fr 100px 100px;
+            align-items: center;
+            padding: 0.85rem 1.25rem;
+            cursor: pointer;
+            gap: 1rem;
+        }
+
+        .expand-indicator {
+            width: 22px;
+            height: 22px;
+            border-radius: 4px;
+            background: var(--gray-100);
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+            flex-shrink: 0;
+        }
+
+        .target-card-item.expanded .expand-indicator {
+            background: var(--accent);
+            color: white;
+        }
+
+        .target-card-header:hover {
+            background: var(--gray-50);
+        }
+
+        .target-card-company {
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--gray-800);
+        }
+
+        .target-card-company small {
+            display: block;
+            font-weight: 400;
+            font-size: 0.8rem;
+            color: var(--gray-500);
+            margin-top: 0.1rem;
+        }
+
+        .target-card-meta {
+            font-size: 0.82rem;
+            color: var(--gray-500);
+        }
+
+        .target-card-detail {
+            display: none;
+            padding: 0 1.25rem 1.25rem 1.25rem;
+            border-top: 1px solid var(--gray-100);
+        }
+
+        .target-card-detail.open {
+            display: block;
+        }
+
+        .target-detail-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .target-detail-field {
+            font-size: 0.82rem;
+        }
+
+        .target-detail-field .label {
+            font-weight: 600;
+            color: var(--gray-500);
+            text-transform: uppercase;
+            font-size: 0.7rem;
+            letter-spacing: 0.5px;
+            margin-bottom: 0.2rem;
+        }
+
+        .target-detail-field .value {
+            color: var(--gray-700);
+        }
+
+        .target-detail-cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        @media (max-width: 900px) {
+            .target-card-header {
+                grid-template-columns: auto 1fr 1fr;
+                gap: 0.5rem;
+            }
+            .target-detail-grid,
+            .target-detail-cards {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            border-radius: 99px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-badge.new { background: #DBEAFE; color: #1D4ED8; }
+        .status-badge.under-review { background: #FEF3C7; color: #92400E; }
+        .status-badge.qualified { background: #D1FAE5; color: #065F46; }
+        .status-badge.watchlist { background: #E0E7FF; color: #3730A3; }
+        .status-badge.rejected { background: #FEE2E2; color: #991B1B; }
+
+        .score-bar {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .score-bar-fill {
+            width: 50px;
+            height: 6px;
+            background: var(--gray-200);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .score-bar-fill > div {
+            height: 100%;
+            border-radius: 3px;
+        }
+
+        .ai-tag {
+            display: inline-block;
+            padding: 0.15rem 0.45rem;
+            background: #F3E8FF;
+            color: #7C3AED;
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+        }
+
+        .table-count {
+            font-size: 0.85rem;
+            color: var(--gray-500);
+            margin-left: auto;
+        }
+
+        /* Detail cards inside expanded target */
+        .ai-card {
+            background: var(--gray-50);
+            padding: 0.85rem 1rem;
+            border-radius: 6px;
+            border: 1px solid var(--gray-200);
+        }
+
+        .ai-card h5 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--gray-500);
+            margin-bottom: 0.35rem;
+        }
+
+        .ai-card p {
+            color: var(--gray-600);
+            line-height: 1.5;
+            font-size: 0.85rem;
+        }
+
+        /* Footer */
+        .footer {
+            background: var(--primary);
+            color: var(--gray-400);
+            padding: 1.5rem 2rem;
+            text-align: center;
+            font-size: 0.85rem;
+            margin-top: 2rem;
+        }
+
+        .footer strong {
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 1200px) {
+            .kpi-grid { grid-template-columns: repeat(3, 1fr); }
+        }
+
+        @media (max-width: 900px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .charts-grid,
+            .quality-grid { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 640px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+            .header { flex-direction: column; gap: 1rem; text-align: center; }
+            .table-controls { flex-direction: column; }
+            .table-controls input,
+            .table-controls select { width: 100%; min-width: unset; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="header-left">
+            <h1>M&A Target Screening Dashboard</h1>
+            <p>Tracking software acquisition prospects, watch-list health, and screening pipeline performance.</p>
+        </div>
+        <div class="header-actions">
+            <a href="#data-dict" class="header-btn secondary">Data Dictionary</a>
+        </div>
+    </header>
+
+    <!-- Navigation -->
+    <nav class="nav">
+        <div class="nav-content">
+            <a href="#overview" class="nav-link active">Overview</a>
+            <a href="#pipeline" class="nav-link">Pipeline</a>
+            <a href="#analysis" class="nav-link">Analysis</a>
+            <a href="#quality" class="nav-link">Data Quality</a>
+            <a href="#targets" class="nav-link">Targets</a>
+        </div>
+    </nav>
+
+    <main class="main">
+        <!-- Section 1: KPI Overview -->
+        <section id="overview" class="section">
+            <h2 class="section-title">Pipeline Overview</h2>
+            <p class="section-subtitle">Current state of the M&A target screening pipeline</p>
+
+            <div class="kpi-grid" id="kpi-grid">
+                <!-- Rendered by JS -->
+            </div>
+        </section>
+
+        <!-- Section 2: Pipeline Funnel + Sector Breakdown -->
+        <section id="pipeline" class="section">
+            <h2 class="section-title">Pipeline & Sector Analysis</h2>
+            <p class="section-subtitle">Screening funnel progression and vertical market coverage</p>
+
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-title">Pipeline Status Distribution</div>
+                    <div id="chart-funnel"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">Sector Breakdown</div>
+                    <div id="chart-sector"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 3: Fit Score + Source Channel -->
+        <section id="analysis" class="section">
+            <h2 class="section-title">Screening Analysis</h2>
+            <p class="section-subtitle">Fit score distribution and deal source channel effectiveness</p>
+
+            <div class="charts-grid">
+                <div class="chart-card">
+                    <div class="chart-title">Fit Score Distribution</div>
+                    <div id="chart-fitscore"></div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">Targets by Source Channel</div>
+                    <div id="chart-source"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 4: Data Quality + Ownership Breakdown -->
+        <section id="quality" class="section">
+            <h2 class="section-title">Data Quality & Ownership</h2>
+            <p class="section-subtitle">Watch-list hygiene metrics and target ownership profile</p>
+
+            <div class="quality-grid">
+                <div class="quality-card">
+                    <h4>Watch-list Data Quality</h4>
+                    <div id="quality-items">
+                        <!-- Rendered by JS -->
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <div class="chart-title">Ownership Breakdown</div>
+                    <div id="chart-ownership"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Section 5: Target Table -->
+        <section id="targets" class="section">
+            <h2 class="section-title">Target Prospect List</h2>
+            <p class="section-subtitle">Full prospect list — click any row to view AI-generated summary</p>
+
+            <div class="table-controls">
+                <input type="text" id="filter-search" placeholder="Search company name...">
+                <select id="filter-sector"><option value="">All Sectors</option></select>
+                <select id="filter-geo"><option value="">All Geographies</option></select>
+                <select id="filter-status"><option value="">All Statuses</option></select>
+                <select id="filter-ownership"><option value="">All Ownership</option></select>
+                <select id="filter-score">
+                    <option value="">All Scores</option>
+                    <option value="80-100">80–100</option>
+                    <option value="60-79">60–79</option>
+                    <option value="40-59">40–59</option>
+                    <option value="0-39">0–39</option>
+                </select>
+                <span class="table-count" id="table-count"></span>
+            </div>
+
+            <div class="sort-controls" style="display:flex;gap:0.5rem;margin-bottom:0.75rem;align-items:center;">
+                <span style="font-size:0.82rem;color:var(--gray-500);font-weight:600;">Sort by:</span>
+                <select id="sort-select" style="padding:0.4rem 0.6rem;border:1px solid var(--gray-300);border-radius:6px;font-size:0.82rem;font-family:inherit;background:white;color:var(--gray-700);">
+                    <option value="company_name">Company Name</option>
+                    <option value="fit_score">Fit Score</option>
+                    <option value="status">Status</option>
+                    <option value="sector">Sector</option>
+                    <option value="geography">Geography</option>
+                    <option value="ownership_type">Ownership</option>
+                    <option value="last_reviewed">Last Reviewed</option>
+                </select>
+                <select id="sort-dir" style="padding:0.4rem 0.6rem;border:1px solid var(--gray-300);border-radius:6px;font-size:0.82rem;font-family:inherit;background:white;color:var(--gray-700);">
+                    <option value="asc">Ascending</option>
+                    <option value="desc">Descending</option>
+                </select>
+            </div>
+
+            <div class="target-cards" id="target-cards">
+                <!-- Rendered by JS -->
+            </div>
+        </section>
+
+        <!-- Data Dictionary -->
+        <section id="data-dict" class="section">
+            <h2 class="section-title">Data Dictionary</h2>
+            <p class="section-subtitle">Fit score methodology and status definitions</p>
+
+            <div class="quality-grid">
+                <div class="quality-card">
+                    <h4>Fit Score Components (100 pts)</h4>
+                    <div class="quality-item ok" style="border-left-color: var(--accent);">
+                        <span class="quality-item-label">Business Model Fit</span>
+                        <span class="quality-item-value" style="color: var(--primary);">20 pts</span>
+                    </div>
+                    <div class="quality-item ok" style="border-left-color: var(--accent);">
+                        <span class="quality-item-label">Sector Attractiveness</span>
+                        <span class="quality-item-value" style="color: var(--primary);">20 pts</span>
+                    </div>
+                    <div class="quality-item ok" style="border-left-color: var(--accent);">
+                        <span class="quality-item-label">Strategic Relevance</span>
+                        <span class="quality-item-value" style="color: var(--primary);">20 pts</span>
+                    </div>
+                    <div class="quality-item ok" style="border-left-color: var(--accent);">
+                        <span class="quality-item-label">Ownership Profile</span>
+                        <span class="quality-item-value" style="color: var(--primary);">15 pts</span>
+                    </div>
+                    <div class="quality-item ok" style="border-left-color: var(--accent);">
+                        <span class="quality-item-label">Revenue Quality Signal</span>
+                        <span class="quality-item-value" style="color: var(--primary);">15 pts</span>
+                    </div>
+                    <div class="quality-item ok" style="border-left-color: var(--accent);">
+                        <span class="quality-item-label">Data Confidence</span>
+                        <span class="quality-item-value" style="color: var(--primary);">10 pts</span>
+                    </div>
+                </div>
+                <div class="quality-card">
+                    <h4>Status Definitions</h4>
+                    <div class="quality-item" style="border-left-color: #3B82F6;">
+                        <span class="quality-item-label">New</span>
+                        <span class="quality-item-value" style="color: var(--gray-500); font-weight: 500; font-size: 0.8rem;">Recently added, pending initial review</span>
+                    </div>
+                    <div class="quality-item" style="border-left-color: #F59E0B;">
+                        <span class="quality-item-label">Under Review</span>
+                        <span class="quality-item-value" style="color: var(--gray-500); font-weight: 500; font-size: 0.8rem;">Active research & scoring in progress</span>
+                    </div>
+                    <div class="quality-item" style="border-left-color: #10B981;">
+                        <span class="quality-item-label">Qualified</span>
+                        <span class="quality-item-value" style="color: var(--gray-500); font-weight: 500; font-size: 0.8rem;">Score ≥ 80, advance to preliminary review</span>
+                    </div>
+                    <div class="quality-item" style="border-left-color: #8B5CF6;">
+                        <span class="quality-item-label">Watchlist</span>
+                        <span class="quality-item-value" style="color: var(--gray-500); font-weight: 500; font-size: 0.8rem;">Score 60–79, monitor for changes</span>
+                    </div>
+                    <div class="quality-item" style="border-left-color: #EF4444;">
+                        <span class="quality-item-label">Rejected</span>
+                        <span class="quality-item-value" style="color: var(--gray-500); font-weight: 500; font-size: 0.8rem;">Score < 60 or does not meet criteria</span>
+                    </div>
+                    <div style="margin-top: 0.75rem; padding: 0.75rem; background: var(--gray-100); border-radius: 6px; font-size: 0.82rem; color: var(--gray-600); line-height: 1.5;">
+                        <strong>AI-generated summaries</strong> are produced using structured prompt templates for each target. Summaries highlight business model, recurring revenue signals, and key risks to accelerate analyst review.
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <footer class="footer">
+        <p><strong>M&A Target Screening Dashboard</strong></p>
+        <p style="margin-top: 0.35rem;">Portfolio project by Eva Yu &middot; Data is simulated for demonstration purposes</p>
+    </footer>
+
+    <script>
+    // ── Mock Data ──────────────────────────────────────────────────────────
+    const targets = [
+      {"company_name":"Atlas Vertical Software","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Field Service Management","geography":"Canada","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-01-15","last_reviewed":"2026-03-18","fit_score":82,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Founder-led vertical SaaS business serving field service contractors across Western Canada. Strong recurring revenue base with 90%+ retention.","key_risk":"Limited management depth beyond founder."},
+      {"company_name":"Pinnacle ERP Systems","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Manufacturing ERP","geography":"US - Midwest","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-01-20","last_reviewed":"2026-03-15","fit_score":88,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"25-year-old ERP platform for mid-market manufacturers. Sticky customer base with multi-year contracts and low churn.","key_risk":"Legacy tech stack may require modernization investment."},
+      {"company_name":"MuniTech Solutions","website":"https://example.com","sector":"GovTech","sub_sector":"Municipal Software","geography":"Canada","ownership_type":"Owner-Operated","source":"Broker/Advisor","date_added":"2026-02-01","last_reviewed":"2026-03-20","fit_score":85,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Mission-critical permitting and licensing platform used by 200+ Canadian municipalities. Regulation-driven demand ensures stable recurring revenue.","key_risk":"Government procurement cycles can be slow."},
+      {"company_name":"ClinicFlow Pro","website":"https://example.com","sector":"HealthTech","sub_sector":"Clinic Management","geography":"US - Southeast","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-01-10","last_reviewed":"2026-03-12","fit_score":79,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — strong product, mid-tier strategic fit","ai_summary":"Cloud-based clinic scheduling and billing platform for independent practices. Growing SaaS base but competitive market segment.","key_risk":"Highly competitive space with well-funded incumbents."},
+      {"company_name":"AgriData Corp","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Agriculture Tech","geography":"Canada","ownership_type":"PE-Backed","source":"Broker/Advisor","date_added":"2026-02-10","last_reviewed":"2026-03-19","fit_score":71,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — PE ownership may complicate deal","ai_summary":"Precision agriculture data platform with growing adoption among mid-size farms. PE firm acquired majority stake 2 years ago.","key_risk":"PE seller expectations on valuation may be high."},
+      {"company_name":"TransitPlan Systems","website":"https://example.com","sector":"GovTech","sub_sector":"Transit Planning","geography":"US - Northeast","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-01-25","last_reviewed":"2026-03-10","fit_score":76,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — niche but solid recurring base","ai_summary":"Route optimization and scheduling software for regional transit authorities. Small team, high domain expertise.","key_risk":"Small addressable market limits growth ceiling."},
+      {"company_name":"PayBridge Financial","website":"https://example.com","sector":"FinTech","sub_sector":"Payment Processing","geography":"US - West","ownership_type":"PE-Backed","source":"Broker/Advisor","date_added":"2026-02-15","last_reviewed":"2026-03-18","fit_score":62,"strategic_fit":"Low","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — revenue quality needs validation","ai_summary":"B2B payment processing for mid-market companies. Transaction-based model rather than pure subscription.","key_risk":"Revenue model is transaction-based, not subscription."},
+      {"company_name":"EduTrack Learning","website":"","sector":"EdTech","sub_sector":"K-12 Administration","geography":"Canada","ownership_type":"Owner-Operated","source":"Referral","date_added":"2026-03-01","last_reviewed":"2026-03-20","fit_score":74,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Missing Website","status":"Watchlist","recommendation":"Monitor — strong recurring revenue signals","ai_summary":"Student information system used by school boards in Ontario. Annual subscription model with high switching costs.","key_risk":"Concentrated customer base in one province."},
+      {"company_name":"BuildSpec Software","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Construction Management","geography":"US - South","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-01-08","last_reviewed":"2026-03-22","fit_score":91,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Estimating and project management suite for specialty contractors. 15+ years in market with deep domain expertise and loyal customer base.","key_risk":"Founder succession planning not yet addressed."},
+      {"company_name":"PropManage360","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Property Management","geography":"Canada","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-02-05","last_reviewed":"2026-03-14","fit_score":83,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"End-to-end property management platform for Canadian residential managers. Strong NRR above 110%.","key_risk":"Regulatory changes in rental markets could impact customers."},
+      {"company_name":"FleetOps Technologies","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Fleet Management","geography":"US - Midwest","ownership_type":"Corporate Subsidiary","source":"Database","date_added":"2026-02-20","last_reviewed":"2026-03-16","fit_score":68,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — potential carve-out candidate","ai_summary":"Fleet tracking and maintenance scheduling division of a logistics conglomerate. Operates as semi-autonomous unit with own P&L.","key_risk":"Carve-out complexity and transition service agreements."},
+      {"company_name":"LegalDocs AI","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Legal Tech","geography":"US - Northeast","ownership_type":"PE-Backed","source":"Broker/Advisor","date_added":"2026-03-05","last_reviewed":"2026-03-21","fit_score":55,"strategic_fit":"Low","recurring_revenue_signal":"Weak","data_quality_flag":"Complete","status":"Rejected","recommendation":"Pass — early stage, weak recurring revenue","ai_summary":"AI-powered document review tool for small law firms. Mostly project-based revenue with limited recurring contracts.","key_risk":"No proven recurring revenue model; high churn."},
+      {"company_name":"InsureStack","website":"https://example.com","sector":"FinTech","sub_sector":"Insurance Software","geography":"Canada","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-01-28","last_reviewed":"2026-03-17","fit_score":80,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Policy management and claims platform for independent insurance brokers. Strong recurring SaaS model with high retention.","key_risk":"Founder exploring retirement timeline."},
+      {"company_name":"WasteRoute Pro","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Waste Management","geography":"US - South","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-02-12","last_reviewed":"2026-03-19","fit_score":77,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — good vertical, moderate strategic relevance","ai_summary":"Route optimization and billing software for waste haulers. Niche market with limited competition.","key_risk":"Small total addressable market."},
+      {"company_name":"DataVault Analytics","website":"https://example.com","sector":"Data & Analytics","sub_sector":"BI Platform","geography":"US - West","ownership_type":"PE-Backed","source":"Broker/Advisor","date_added":"2026-03-08","last_reviewed":"","fit_score":45,"strategic_fit":"Low","recurring_revenue_signal":"Weak","data_quality_flag":"Missing Last Reviewed","status":"New","recommendation":"Pending initial review","ai_summary":"Business intelligence platform targeting SMBs. Recently acquired by PE firm, aggressive growth strategy.","key_risk":"Unclear path to profitability; heavy sales spend."},
+      {"company_name":"PortfolioLens","website":"https://example.com","sector":"FinTech","sub_sector":"Wealth Management","geography":"Canada","ownership_type":"Owner-Operated","source":"Referral","date_added":"2026-02-22","last_reviewed":"2026-03-11","fit_score":73,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — interesting niche, moderate fit","ai_summary":"Portfolio reporting and compliance tool for independent wealth advisors. Subscription model with sticky regulatory features.","key_risk":"Regulatory dependency — changes could reduce value proposition."},
+      {"company_name":"SafetyFirst Systems","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"EHS Software","geography":"Canada","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-01-18","last_reviewed":"2026-03-20","fit_score":86,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Environmental health and safety compliance platform for industrial operators. Regulation-driven demand with high switching costs.","key_risk":"Customer concentration in oil & gas sector."},
+      {"company_name":"CloudHR Connect","website":"","sector":"Vertical SaaS","sub_sector":"HR Management","geography":"US - West","ownership_type":"PE-Backed","source":"Database","date_added":"2026-03-10","last_reviewed":"","fit_score":42,"strategic_fit":"Low","recurring_revenue_signal":"Moderate","data_quality_flag":"Missing Website","status":"New","recommendation":"Pending initial review","ai_summary":"Cloud HR platform for small businesses. Crowded market with thin differentiation.","key_risk":"Highly competitive, commoditized space."},
+      {"company_name":"LabTrack LIMS","website":"https://example.com","sector":"HealthTech","sub_sector":"Lab Management","geography":"US - Northeast","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-02-08","last_reviewed":"2026-03-15","fit_score":84,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Laboratory information management system for independent labs. FDA-regulated environment creates high barriers to entry.","key_risk":"Slow sales cycles due to validation requirements."},
+      {"company_name":"DockMaster Marine","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Marina Management","geography":"US - Southeast","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-01-22","last_reviewed":"2026-03-13","fit_score":78,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — great niche, assess market size","ai_summary":"Slip reservation, billing, and maintenance platform for marinas. Tiny but defensible niche market.","key_risk":"Very small TAM limits growth potential."},
+      {"company_name":"CampusWare Solutions","website":"https://example.com","sector":"EdTech","sub_sector":"Higher Ed Admin","geography":"Canada","ownership_type":"Corporate Subsidiary","source":"Broker/Advisor","date_added":"2026-02-18","last_reviewed":"2026-03-21","fit_score":64,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — potential carve-out, needs diligence","ai_summary":"Student enrollment and registration module currently operated as a division of a larger ed-tech company. Could be a clean carve-out.","key_risk":"Dependency on parent company infrastructure."},
+      {"company_name":"GrainBridge Tech","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Commodity Trading","geography":"US - Midwest","ownership_type":"Owner-Operated","source":"Referral","date_added":"2026-03-02","last_reviewed":"2026-03-22","fit_score":70,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — interesting vertical, revenue model mixed","ai_summary":"Grain marketing and contract management platform for elevators and cooperatives. Mix of SaaS and transaction fees.","key_risk":"Transaction-based component reduces revenue predictability."},
+      {"company_name":"AquaPure Controls","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Water Treatment","geography":"Canada","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-02-25","last_reviewed":"2026-03-18","fit_score":81,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"SCADA and monitoring software for municipal water treatment. Critical infrastructure application with long contract cycles.","key_risk":"Implementation timelines can exceed 12 months."},
+      {"company_name":"TruckPay Systems","website":"https://example.com","sector":"FinTech","sub_sector":"Freight Payments","geography":"US - South","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-01-30","last_reviewed":"2026-03-09","fit_score":58,"strategic_fit":"Low","recurring_revenue_signal":"Weak","data_quality_flag":"Complete","status":"Rejected","recommendation":"Pass — transaction-heavy model, low recurring","ai_summary":"Freight payment and factoring platform for owner-operators. Revenue primarily from transaction fees.","key_risk":"No meaningful recurring revenue; commoditized service."},
+      {"company_name":"PharmaSuite RX","website":"https://example.com","sector":"HealthTech","sub_sector":"Pharmacy Management","geography":"US - West","ownership_type":"PE-Backed","source":"Broker/Advisor","date_added":"2026-03-12","last_reviewed":"2026-03-22","fit_score":67,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Under Review","recommendation":"Under review — PE exit timeline unclear","ai_summary":"Pharmacy workflow and inventory management system. PE acquired 18 months ago, may be looking for quick flip.","key_risk":"Short PE hold period raises concerns about asset quality."},
+      {"company_name":"TaxBridge Compliance","website":"https://example.com","sector":"FinTech","sub_sector":"Tax Software","geography":"Canada","ownership_type":"Owner-Operated","source":"Referral","date_added":"2026-02-28","last_reviewed":"2026-03-17","fit_score":75,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — seasonal revenue pattern","ai_summary":"Corporate tax compliance platform for mid-market accounting firms. Strong annual renewal cycle but seasonal peaks.","key_risk":"Heavy revenue concentration in Q1 tax season."},
+      {"company_name":"PermitFlow Gov","website":"https://example.com","sector":"GovTech","sub_sector":"Permitting","geography":"US - West","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-01-12","last_reviewed":"2026-03-14","fit_score":87,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Digital permitting and code enforcement platform for cities and counties. Long contract durations with automatic renewals.","key_risk":"Government budget constraints in some jurisdictions."},
+      {"company_name":"RentCheck Inspect","website":"","sector":"Vertical SaaS","sub_sector":"Property Inspection","geography":"US - South","ownership_type":"Owner-Operated","source":"Database","date_added":"2026-03-15","last_reviewed":"","fit_score":50,"strategic_fit":"Low","recurring_revenue_signal":"Moderate","data_quality_flag":"Missing Website","status":"New","recommendation":"Pending initial review","ai_summary":"Mobile inspection app for rental property managers. Early-stage with growing user base but unproven retention.","key_risk":"Early product, limited track record."},
+      {"company_name":"CraneWatch IoT","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Construction Safety","geography":"Canada","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-02-14","last_reviewed":"2026-03-20","fit_score":72,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — hardware component adds complexity","ai_summary":"IoT-based crane monitoring and safety compliance platform. Combines hardware sensors with SaaS monitoring dashboard.","key_risk":"Hardware component complicates margins and scaling."},
+      {"company_name":"Dealership DMS Plus","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Auto Dealership","geography":"US - Midwest","ownership_type":"Corporate Subsidiary","source":"Broker/Advisor","date_added":"2026-01-05","last_reviewed":"2026-03-11","fit_score":69,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Under Review","recommendation":"Under review — carve-out feasibility assessment","ai_summary":"Dealer management system operated as a division of a larger automotive tech company. Serves 500+ dealerships.","key_risk":"Complex carve-out from parent tech stack."},
+      {"company_name":"FishFarm Analytics","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Aquaculture","geography":"Canada","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-03-04","last_reviewed":"2026-03-21","fit_score":63,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — niche vertical with growth potential","ai_summary":"Aquaculture monitoring and feed optimization platform. Small but growing market driven by sustainability regulations.","key_risk":"Very niche — limited scale-up opportunity."},
+      {"company_name":"VetPractice Pro","website":"https://example.com","sector":"HealthTech","sub_sector":"Veterinary Software","geography":"US - Southeast","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-02-03","last_reviewed":"2026-03-16","fit_score":76,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — consolidation wave in vet software","ai_summary":"Practice management and client communication platform for veterinary clinics. SaaS model with embedded payments.","key_risk":"Active consolidation by larger players may increase competition for deals."},
+      {"company_name":"MineTrack Resources","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Mining Operations","geography":"Canada","ownership_type":"Owner-Operated","source":"Referral","date_added":"2026-01-16","last_reviewed":"2026-03-09","fit_score":83,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Mine planning and production tracking software for mid-tier mining companies. Deeply embedded in customer workflows.","key_risk":"Cyclical industry exposure."},
+      {"company_name":"ChurchAdmin Online","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Religious Org Admin","geography":"US - South","ownership_type":"Owner-Operated","source":"Database","date_added":"2026-02-26","last_reviewed":"2026-03-13","fit_score":60,"strategic_fit":"Low","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Under Review","recommendation":"Under review — small TAM, assess strategic value","ai_summary":"Church management, donation tracking, and event planning platform. Loyal customer base with low churn.","key_risk":"Very niche market with limited growth."},
+      {"company_name":"ParkRec Manager","website":"https://example.com","sector":"GovTech","sub_sector":"Parks & Recreation","geography":"US - West","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-03-07","last_reviewed":"2026-03-22","fit_score":74,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Under Review","recommendation":"Under review — interesting niche in govtech","ai_summary":"Registration, facility booking, and program management for municipal parks departments. Strong annual renewal cycle.","key_risk":"Budget-constrained municipal customers."},
+      {"company_name":"FreightBid Exchange","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Freight Brokerage","geography":"US - Midwest","ownership_type":"PE-Backed","source":"Broker/Advisor","date_added":"2026-01-24","last_reviewed":"2026-03-08","fit_score":48,"strategic_fit":"Low","recurring_revenue_signal":"Weak","data_quality_flag":"Complete","status":"Rejected","recommendation":"Pass — marketplace model, not SaaS","ai_summary":"Digital freight matching marketplace connecting shippers and carriers. Transaction-based model with low switching costs.","key_risk":"Marketplace dynamics — not a true vertical SaaS."},
+      {"company_name":"UtilityBill Manager","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Utility Billing","geography":"Canada","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-02-07","last_reviewed":"2026-03-19","fit_score":89,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Utility billing and customer management platform for small municipal utilities. Extremely sticky — average customer tenure 12+ years.","key_risk":"Slow growth due to long sales cycles and conservative buyers."},
+      {"company_name":"SignalPath Clinical","website":"https://example.com","sector":"HealthTech","sub_sector":"Clinical Trials","geography":"US - Northeast","ownership_type":"PE-Backed","source":"Broker/Advisor","date_added":"2026-03-11","last_reviewed":"2026-03-22","fit_score":56,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Rejected","recommendation":"Pass — PE valuation expectations too high","ai_summary":"Clinical trial management platform for CROs. Moderate recurring base but PE seller seeking 15x+ revenue multiple.","key_risk":"Overvalued relative to recurring revenue base."},
+      {"company_name":"CropYield Platform","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Precision Agriculture","geography":"US - Midwest","ownership_type":"Owner-Operated","source":"Referral","date_added":"2026-02-19","last_reviewed":"2026-03-15","fit_score":71,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — seasonal usage patterns","ai_summary":"Yield prediction and field mapping tool for large-scale farms. SaaS with seasonal usage spikes.","key_risk":"Usage-based pricing creates revenue variability."},
+      {"company_name":"TenantScreen Plus","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Tenant Screening","geography":"US - West","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-01-14","last_reviewed":"2026-03-10","fit_score":65,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Under Review","recommendation":"Under review — transaction vs subscription mix","ai_summary":"Tenant background check and screening platform for property managers. Mix of per-transaction and subscription pricing.","key_risk":"High transaction-based revenue component."},
+      {"company_name":"BridgeInspect Gov","website":"https://example.com","sector":"GovTech","sub_sector":"Infrastructure Inspection","geography":"Canada","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-03-01","last_reviewed":"2026-03-20","fit_score":79,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — approaching qualification threshold","ai_summary":"Infrastructure inspection and asset management platform for provincial transportation ministries. Compliance-driven demand.","key_risk":"Long government procurement cycles."},
+      {"company_name":"AutoParts Direct","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Auto Parts","geography":"US - South","ownership_type":"Owner-Operated","source":"Database","date_added":"2026-02-11","last_reviewed":"2026-03-07","fit_score":44,"strategic_fit":"Low","recurring_revenue_signal":"Weak","data_quality_flag":"Complete","status":"Rejected","recommendation":"Pass — e-commerce model, not vertical SaaS","ai_summary":"Online parts marketplace for independent auto shops. Revenue from transaction fees and advertising.","key_risk":"Not a SaaS business model."},
+      {"company_name":"HotelOps Cloud","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Hospitality PMS","geography":"Canada","ownership_type":"PE-Backed","source":"Broker/Advisor","date_added":"2026-01-20","last_reviewed":"2026-03-16","fit_score":66,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Under Review","recommendation":"Under review — PE timeline assessment needed","ai_summary":"Property management system for independent hotels. PE owner acquired 2 years ago, likely seeking exit in 12-18 months.","key_risk":"PE exit pressure may inflate asking price."},
+      {"company_name":"SchoolBus Router","website":"https://example.com","sector":"EdTech","sub_sector":"Student Transportation","geography":"US - Northeast","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-02-24","last_reviewed":"2026-03-21","fit_score":73,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — strong retention in niche vertical","ai_summary":"Bus routing and fleet management platform for school districts. Annual contracts with 95%+ renewal rate.","key_risk":"Seasonal business tied to school calendar."},
+      {"company_name":"ComplianceVault Pro","website":"","sector":"Vertical SaaS","sub_sector":"Regulatory Compliance","geography":"US - West","ownership_type":"Owner-Operated","source":"Referral","date_added":"2026-03-14","last_reviewed":"","fit_score":52,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Missing Website","status":"New","recommendation":"Pending initial review","ai_summary":"Regulatory document management for financial services firms. Early stage with promising but unvalidated pipeline.","key_risk":"Early product with limited customer base."},
+      {"company_name":"PipelineIQ Energy","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Oil & Gas","geography":"Canada","ownership_type":"Owner-Operated","source":"Conference","date_added":"2026-01-09","last_reviewed":"2026-03-12","fit_score":85,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Pipeline integrity management and regulatory reporting software for midstream operators. Deep domain expertise and sticky customer base.","key_risk":"Oil & gas cyclicality exposure."},
+      {"company_name":"DentalPractice Hub","website":"https://example.com","sector":"HealthTech","sub_sector":"Dental Software","geography":"US - South","ownership_type":"Owner-Operated","source":"Database","date_added":"2026-02-16","last_reviewed":"2026-03-14","fit_score":70,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — active consolidation in dental software","ai_summary":"Practice management and patient engagement platform for dental offices. SaaS model with strong retention.","key_risk":"Major players (Dentrix, Eaglesoft) dominate — niche positioning required."},
+      {"company_name":"LogiTrack Warehouse","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"WMS","geography":"US - Midwest","ownership_type":"Corporate Subsidiary","source":"Broker/Advisor","date_added":"2026-03-06","last_reviewed":"2026-03-22","fit_score":61,"strategic_fit":"Medium","recurring_revenue_signal":"Moderate","data_quality_flag":"Complete","status":"Under Review","recommendation":"Under review — carve-out complexity assessment","ai_summary":"Warehouse management system operated as a division of a supply chain conglomerate. Serves mid-market 3PLs.","key_risk":"Entangled with parent company's broader platform."},
+      {"company_name":"FireStation Manager","website":"https://example.com","sector":"GovTech","sub_sector":"Fire Department Software","geography":"US - Southeast","ownership_type":"Owner-Operated","source":"Direct Research","date_added":"2026-02-09","last_reviewed":"2026-03-18","fit_score":77,"strategic_fit":"Medium","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Watchlist","recommendation":"Monitor — interesting public safety niche","ai_summary":"Scheduling, incident reporting, and equipment tracking for fire departments. Used by 300+ departments across 8 states.","key_risk":"Municipal budget dependency."},
+      {"company_name":"CreditUnion Core","website":"https://example.com","sector":"FinTech","sub_sector":"Core Banking","geography":"Canada","ownership_type":"Owner-Operated","source":"Referral","date_added":"2026-01-28","last_reviewed":"2026-03-11","fit_score":90,"strategic_fit":"High","recurring_revenue_signal":"Strong","data_quality_flag":"Complete","status":"Qualified","recommendation":"Advance to Preliminary Review","ai_summary":"Core banking platform serving small credit unions across Canada. Extremely sticky with 20+ year customer relationships.","key_risk":"Technology modernization needs — legacy architecture."},
+      {"company_name":"SalonBooker Pro","website":"https://example.com","sector":"Vertical SaaS","sub_sector":"Salon & Spa","geography":"US - West","ownership_type":"Owner-Operated","source":"Database","date_added":"2026-03-09","last_reviewed":"2026-03-19","fit_score":47,"strategic_fit":"Low","recurring_revenue_signal":"Weak","data_quality_flag":"Complete","status":"Rejected","recommendation":"Pass — high churn, commoditized space","ai_summary":"Appointment booking and POS for salons and spas. High customer churn in competitive market.","key_risk":"Very high churn; low switching costs for customers."}
+    ];
+
+    // ── Derived Values ─────────────────────────────────────────────────────
+    const statusCounts = {};
+    const sectorCounts = {};
+    const sourceCounts = {};
+    const ownershipCounts = {};
+    const geoSet = new Set();
+    const scoreBuckets = {'0–39': 0, '40–59': 0, '60–79': 0, '80–100': 0};
+    let qualityFlags = {'Missing Website': 0, 'Missing Last Reviewed': 0, 'Missing Ownership Tag': 0, 'Duplicate Records': 0, 'Stale Review > 30 days': 0};
+
+    const today = new Date('2026-03-25');
+
+    targets.forEach(t => {
+        statusCounts[t.status] = (statusCounts[t.status] || 0) + 1;
+        sectorCounts[t.sector] = (sectorCounts[t.sector] || 0) + 1;
+        sourceCounts[t.source] = (sourceCounts[t.source] || 0) + 1;
+        ownershipCounts[t.ownership_type] = (ownershipCounts[t.ownership_type] || 0) + 1;
+        geoSet.add(t.geography);
+
+        const s = t.fit_score;
+        if (s >= 80) scoreBuckets['80–100']++;
+        else if (s >= 60) scoreBuckets['60–79']++;
+        else if (s >= 40) scoreBuckets['40–59']++;
+        else scoreBuckets['0–39']++;
+
+        if (!t.website) qualityFlags['Missing Website']++;
+        if (!t.last_reviewed) qualityFlags['Missing Last Reviewed']++;
+        if (t.last_reviewed) {
+            const diff = (today - new Date(t.last_reviewed)) / (1000 * 60 * 60 * 24);
+            if (diff > 30) qualityFlags['Stale Review > 30 days']++;
+        }
+    });
+
+    const totalTargets = targets.length;
+    const avgFitScore = Math.round(targets.reduce((a, t) => a + t.fit_score, 0) / totalTargets);
+
+    // ── KPI Cards ──────────────────────────────────────────────────────────
+    const kpiData = [
+        {label: 'Total Targets', value: totalTargets, sub: 'All tracked prospects', cls: 'highlight', valStyle: 'color:white'},
+        {label: 'Under Review', value: statusCounts['Under Review'] || 0, sub: 'Active screening', cls: 'status-yellow'},
+        {label: 'Qualified', value: statusCounts['Qualified'] || 0, sub: 'Score ≥ 80', cls: 'status-green'},
+        {label: 'Watchlist', value: statusCounts['Watchlist'] || 0, sub: 'Score 60–79', cls: 'status-blue'},
+        {label: 'Rejected', value: statusCounts['Rejected'] || 0, sub: 'Did not meet criteria', cls: 'status-red'},
+        {label: 'Avg. Fit Score', value: avgFitScore, sub: 'Out of 100', cls: ''}
+    ];
+
+    const kpiGrid = document.getElementById('kpi-grid');
+    kpiData.forEach(k => {
+        const card = document.createElement('div');
+        card.className = `kpi-card ${k.cls}`;
+        card.innerHTML = `
+            <div class="kpi-label">${k.label}</div>
+            <div class="kpi-value" ${k.valStyle ? `style="${k.valStyle}"` : ''}>${k.value}</div>
+            <div class="kpi-sublabel">${k.sub}</div>
+        `;
+        kpiGrid.appendChild(card);
+    });
+
+    // ── Plotly Config ──────────────────────────────────────────────────────
+    const plotConfig = {responsive: true, displayModeBar: false};
+    const colors = {
+        primary: '#1B2A4A',
+        accent: '#3B82F6',
+        green: '#10B981',
+        yellow: '#F59E0B',
+        red: '#EF4444',
+        purple: '#8B5CF6',
+        blue: '#3B82F6',
+        gray: '#94A3B8'
+    };
+
+    // ── Chart: Pipeline Status Distribution ─────────────────────────────────
+    const statusOrder = ['New', 'Under Review', 'Qualified', 'Watchlist', 'Rejected'];
+    const statusValues = statusOrder.map(s => statusCounts[s] || 0);
+    const statusColors = ['#3B82F6', '#F59E0B', '#10B981', '#8B5CF6', '#EF4444'];
+
+    const pieLayout = {
+        margin: {t: 30, r: 30, b: 30, l: 30},
+        height: 340,
+        showlegend: false
+    };
+    const pieDomain = {x: [0.15, 0.85], y: [0.05, 0.95]};
+
+    Plotly.newPlot('chart-funnel', [{
+        type: 'pie',
+        labels: statusOrder,
+        values: statusValues,
+        hole: 0.45,
+        marker: {colors: statusColors},
+        texttemplate: '%{label}<br>%{value} (%{percent})',
+        textposition: 'outside',
+        automargin: false,
+        domain: pieDomain
+    }], pieLayout, plotConfig);
+
+    // ── Chart: Sector Breakdown ────────────────────────────────────────────
+    const sectorLabels = Object.keys(sectorCounts);
+    const sectorValues = Object.values(sectorCounts);
+    const sectorColors = ['#3B82F6', '#10B981', '#F59E0B', '#8B5CF6', '#EF4444', '#06B6D4', '#F97316'];
+
+    Plotly.newPlot('chart-sector', [{
+        type: 'pie',
+        labels: sectorLabels,
+        values: sectorValues,
+        hole: 0.45,
+        marker: {colors: sectorColors},
+        texttemplate: '%{label}<br>%{value} (%{percent})',
+        textposition: 'outside',
+        automargin: false,
+        domain: pieDomain
+    }], pieLayout, plotConfig);
+
+    // ── Chart: Fit Score Distribution ──────────────────────────────────────
+    const bucketLabels = Object.keys(scoreBuckets);
+    const bucketValues = Object.values(scoreBuckets);
+    const bucketColors = ['#EF4444', '#F59E0B', '#3B82F6', '#10B981'];
+
+    Plotly.newPlot('chart-fitscore', [{
+        type: 'bar',
+        x: bucketLabels,
+        y: bucketValues,
+        marker: {color: bucketColors, cornerradius: 4},
+        text: bucketValues,
+        textposition: 'outside'
+    }], {
+        margin: {t: 20, r: 20, b: 40, l: 40},
+        height: 300,
+        yaxis: {title: 'Number of Targets', range: [0, 35]},
+        xaxis: {title: 'Fit Score Range'}
+    }, plotConfig);
+
+    // ── Chart: Targets by Source Channel (stacked by status) ───────────────
+    const sourceList = [...new Set(targets.map(t => t.source))];
+    const sourceStatusMap = {};
+    sourceList.forEach(src => {
+        sourceStatusMap[src] = {};
+        statusOrder.forEach(st => { sourceStatusMap[src][st] = 0; });
+    });
+    targets.forEach(t => { sourceStatusMap[t.source][t.status]++; });
+
+    // Sort sources by total count descending
+    const sortedSources = sourceList
+        .map(src => ({src, total: Object.values(sourceStatusMap[src]).reduce((a,b) => a+b, 0)}))
+        .sort((a, b) => b.total - a.total)
+        .map(d => d.src);
+
+    const sourceTraces = statusOrder.map((st, i) => ({
+        type: 'bar',
+        name: st,
+        y: sortedSources,
+        x: sortedSources.map(src => sourceStatusMap[src][st]),
+        orientation: 'h',
+        marker: {color: statusColors[i]},
+    }));
+
+    Plotly.newPlot('chart-source', sourceTraces, {
+        margin: {t: 10, r: 20, b: 80, l: 120},
+        height: 340,
+        barmode: 'stack',
+        xaxis: {title: 'Number of Targets'},
+        legend: {orientation: 'h', y: -0.25, x: 0, xanchor: 'left'}
+    }, plotConfig);
+
+    // ── Chart: Ownership Breakdown ─────────────────────────────────────────
+    const ownerLabels = Object.keys(ownershipCounts);
+    const ownerValues = Object.values(ownershipCounts);
+    const ownerColors = ['#3B82F6', '#F59E0B', '#8B5CF6', '#10B981'];
+
+    Plotly.newPlot('chart-ownership', [{
+        type: 'pie',
+        labels: ownerLabels,
+        values: ownerValues,
+        hole: 0.45,
+        marker: {colors: ownerColors},
+        texttemplate: '%{label}<br>%{value} (%{percent})',
+        textposition: 'outside',
+        automargin: true
+    }], {
+        margin: {t: 10, r: 10, b: 10, l: 10},
+        height: 280,
+        showlegend: false
+    }, plotConfig);
+
+    // ── Data Quality Panel ─────────────────────────────────────────────────
+    const qualityEl = document.getElementById('quality-items');
+    const qualityThresholds = {'Missing Website': 3, 'Missing Last Reviewed': 3, 'Missing Ownership Tag': 2, 'Duplicate Records': 1, 'Stale Review > 30 days': 5};
+
+    Object.entries(qualityFlags).forEach(([label, count]) => {
+        const threshold = qualityThresholds[label] || 3;
+        let cls = 'ok';
+        if (count > threshold) cls = 'bad';
+        else if (count > 0) cls = 'warn';
+
+        qualityEl.innerHTML += `
+            <div class="quality-item ${cls}">
+                <span class="quality-item-label">${label}</span>
+                <span class="quality-item-value ${cls}">${count} ${count === 1 ? 'record' : 'records'}</span>
+            </div>
+        `;
+    });
+
+    // ── Populate Filter Dropdowns ──────────────────────────────────────────
+    const populateSelect = (id, values) => {
+        const sel = document.getElementById(id);
+        [...new Set(values)].sort().forEach(v => {
+            const opt = document.createElement('option');
+            opt.value = v;
+            opt.textContent = v;
+            sel.appendChild(opt);
+        });
+    };
+
+    populateSelect('filter-sector', targets.map(t => t.sector));
+    populateSelect('filter-geo', targets.map(t => t.geography));
+    populateSelect('filter-status', targets.map(t => t.status));
+    populateSelect('filter-ownership', targets.map(t => t.ownership_type));
+
+    // ── Render Target Cards ─────────────────────────────────────────────────
+    const cardsEl = document.getElementById('target-cards');
+    const countEl = document.getElementById('table-count');
+
+    function scoreColor(s) {
+        if (s >= 80) return '#10B981';
+        if (s >= 60) return '#3B82F6';
+        if (s >= 40) return '#F59E0B';
+        return '#EF4444';
+    }
+
+    function statusClass(s) {
+        return s.toLowerCase().replace(/\s+/g, '-');
+    }
+
+    function renderCards(data) {
+        cardsEl.innerHTML = '';
+        data.forEach((t, i) => {
+            const card = document.createElement('div');
+            card.className = 'target-card-item';
+            card.innerHTML = `
+                <div class="target-card-header" data-idx="${i}">
+                    <div class="expand-indicator" id="indicator-${i}">+</div>
+                    <div class="target-card-company">
+                        ${t.company_name}
+                        <small>${t.sector} &middot; ${t.sub_sector}</small>
+                    </div>
+                    <div class="target-card-meta">${t.geography}<br>${t.ownership_type}</div>
+                    <div class="target-card-meta">${t.recommendation}</div>
+                    <div>
+                        <div class="score-bar">
+                            <div class="score-bar-fill"><div style="width:${t.fit_score}%;background:${scoreColor(t.fit_score)}"></div></div>
+                            <span style="font-weight:700;color:${scoreColor(t.fit_score)}">${t.fit_score}</span>
+                        </div>
+                    </div>
+                    <div><span class="status-badge ${statusClass(t.status)}">${t.status}</span></div>
+                </div>
+                <div class="target-card-detail" id="detail-${i}">
+                    <div class="target-detail-grid">
+                        <div class="target-detail-field"><div class="label">Source</div><div class="value">${t.source}</div></div>
+                        <div class="target-detail-field"><div class="label">Strategic Fit</div><div class="value">${t.strategic_fit}</div></div>
+                        <div class="target-detail-field"><div class="label">Revenue Signal</div><div class="value">${t.recurring_revenue_signal}</div></div>
+                        <div class="target-detail-field"><div class="label">Date Added</div><div class="value">${t.date_added}</div></div>
+                        <div class="target-detail-field"><div class="label">Last Reviewed</div><div class="value">${t.last_reviewed || '—'}</div></div>
+                        <div class="target-detail-field"><div class="label">Data Quality</div><div class="value">${t.data_quality_flag}</div></div>
+                    </div>
+                    <div class="target-detail-cards">
+                        <div class="ai-card">
+                            <h5><span class="ai-tag">AI Summary</span></h5>
+                            <p>${t.ai_summary}</p>
+                        </div>
+                        <div class="ai-card">
+                            <h5>Key Risk</h5>
+                            <p>${t.key_risk}</p>
+                        </div>
+                        <div class="ai-card">
+                            <h5>Website</h5>
+                            <p>${t.website ? t.website : 'Not available'}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            cardsEl.appendChild(card);
+        });
+
+        countEl.textContent = `Showing ${data.length} of ${totalTargets} targets`;
+
+        // Click to expand
+        document.querySelectorAll('.target-card-header').forEach(header => {
+            header.addEventListener('click', function() {
+                const idx = this.getAttribute('data-idx');
+                const detail = document.getElementById(`detail-${idx}`);
+                const indicator = document.getElementById(`indicator-${idx}`);
+                const card = this.closest('.target-card-item');
+                const isOpen = detail.classList.toggle('open');
+                card.classList.toggle('expanded', isOpen);
+                indicator.textContent = isOpen ? '−' : '+';
+            });
+        });
+    }
+
+    let currentFiltered = [...targets];
+
+    function getFilteredData() {
+        const search = document.getElementById('filter-search').value.toLowerCase();
+        const sector = document.getElementById('filter-sector').value;
+        const geo = document.getElementById('filter-geo').value;
+        const status = document.getElementById('filter-status').value;
+        const ownership = document.getElementById('filter-ownership').value;
+        const scoreRange = document.getElementById('filter-score').value;
+
+        return targets.filter(t => {
+            if (search && !t.company_name.toLowerCase().includes(search)) return false;
+            if (sector && t.sector !== sector) return false;
+            if (geo && t.geography !== geo) return false;
+            if (status && t.status !== status) return false;
+            if (ownership && t.ownership_type !== ownership) return false;
+            if (scoreRange) {
+                const [min, max] = scoreRange.split('-').map(Number);
+                if (t.fit_score < min || t.fit_score > max) return false;
+            }
+            return true;
+        });
+    }
+
+    function sortData(data) {
+        const col = document.getElementById('sort-select').value;
+        const asc = document.getElementById('sort-dir').value === 'asc';
+        return [...data].sort((a, b) => {
+            let va = a[col], vb = b[col];
+            if (typeof va === 'number') return asc ? va - vb : vb - va;
+            va = (va || '').toLowerCase();
+            vb = (vb || '').toLowerCase();
+            return asc ? va.localeCompare(vb) : vb.localeCompare(va);
+        });
+    }
+
+    function applyFiltersAndSort() {
+        currentFiltered = getFilteredData();
+        renderCards(sortData(currentFiltered));
+    }
+
+    // Attach filter listeners
+    ['filter-search', 'filter-sector', 'filter-geo', 'filter-status', 'filter-ownership', 'filter-score'].forEach(id => {
+        document.getElementById(id).addEventListener(id === 'filter-search' ? 'input' : 'change', applyFiltersAndSort);
+    });
+
+    // Attach sort listeners
+    document.getElementById('sort-select').addEventListener('change', applyFiltersAndSort);
+    document.getElementById('sort-dir').addEventListener('change', applyFiltersAndSort);
+
+    // Initial render
+    applyFiltersAndSort();
+
+    // ── Smooth Scroll Navigation ───────────────────────────────────────────
+    document.querySelectorAll('.nav-link').forEach(link => {
+        link.addEventListener('click', function(e) {
+            e.preventDefault();
+            const target = document.querySelector(this.getAttribute('href'));
+            if (target) target.scrollIntoView({behavior: 'smooth'});
+            document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+            this.classList.add('active');
+        });
+    });
+
+    window.addEventListener('scroll', function() {
+        const sections = document.querySelectorAll('section[id]');
+        let current = '';
+        sections.forEach(section => {
+            if (scrollY >= section.offsetTop - 100) current = section.getAttribute('id');
+        });
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+            if (link.getAttribute('href') === '#' + current) link.classList.add('active');
+        });
+    });
+    </script>
+</body>
+</html>
